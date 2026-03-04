@@ -1,0 +1,47 @@
+---
+- name: Deploy app container on EC2
+  hosts: app
+  become: true
+  vars:
+    container_name: cicd-pipeline-app
+    container_port: 5000
+    host_port: 80
+    ecr_registry: "{{ ecr_repo.split('/')[0] }}"
+
+  tasks:
+    - name: Install Docker and AWS CLI
+      yum:
+        name:
+          - docker
+          - awscli
+        state: present
+
+    - name: Enable and start Docker
+      service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Login to ECR
+      shell: |
+        aws ecr get-login-password --region {{ aws_region }} | \
+        docker login --username AWS --password-stdin {{ ecr_registry }}
+      args:
+        executable: /bin/bash
+
+    - name: Pull image from ECR
+      shell: docker pull {{ ecr_repo }}:{{ image_tag }}
+
+    - name: Remove previous container if exists
+      shell: docker rm -f {{ container_name }}
+      failed_when: false
+      changed_when: false
+
+    - name: Run container
+      shell: |
+        docker run -d --name {{ container_name }} \
+        --restart unless-stopped \
+        -p {{ host_port }}:{{ container_port }} \
+        {{ ecr_repo }}:{{ image_tag }}
+      args:
+        executable: /bin/bash

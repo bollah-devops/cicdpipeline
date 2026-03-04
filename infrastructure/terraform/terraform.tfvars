@@ -1,0 +1,5 @@
+aws_region          = "us-east-1"
+app_name            = "cicd-pipeline-app"
+instance_type       = "t3.micro"
+key_pair_name       = "cicdkey"
+expected_account_id = "759371407233"
